@@ -1,0 +1,24 @@
+# Automatyczne sprawdzenie strony przy każdym PR i każdej zmianie w main.
+# Szczegóły: .github/scripts/sprawdz-strone.mjs
+name: Sprawdzenie strony
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sprawdz:
+    name: Sprawdź stronę
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/sprawdz-strone.mjs
