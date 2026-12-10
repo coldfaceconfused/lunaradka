@@ -89,12 +89,12 @@
   }
 
   /* ── Typografia opisów ─────────────────────────────────── */
-  var NBSP = ' ';
+  var NBSP = ' ';   // twarda spacja
   // po tych słowach wiersz się nie łamie (twarda spacja zamiast zwykłej)
-  var NO_BREAK = /(^|[\s(„“" ])(których|którego|więc|która|który|oraz|czy|do|od|i|w|a|o) +/gi;
+  var NO_BREAK = /(^|[\s(„“"])(których|którego|więc|która|który|oraz|czy|do|od|i|w|a|o) +/gi;
 
   function normTitle(s) {
-    return s.replace(/ /g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    return s.replace(/\s+/g, ' ').trim().toLowerCase();   // \s obejmuje też twardą spację
   }
   function escapeHtml(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -128,52 +128,66 @@
     html = eachText(html, function (t) { return noBreak(dashes(t)); });
     return html.replace(/\n{2,}/g, '<span class="lr-note-gap"></span>').replace(/\n/g, '<br>');
   }
-  function formatTitle(s) { return dashes(s); }
 
-  /* ── Galeria: kafelki z listy prac (js/prace.js) ───────── */
+  /* ── Lista prac (js/prace.js) ──────────────────────────── */
+  // alfabetycznie, w polskiej kolejności liter; brakujące ścieżki
+  // obrazów wynikają z id: art/prace/<id>.jpg i art/min/<id>.jpg
+  function prepareWorks() {
+    var works = window.LR_PRACE;
+    if (!works) return;
+    var col = new Intl.Collator('pl', { sensitivity: 'base', numeric: true, ignorePunctuation: true });
+    works.sort(function (x, y) { return col.compare(x.tytul, y.tytul); });
+    works.forEach(function (w) {
+      w.plik = w.plik || 'art/prace/' + w.id + '.jpg';
+      w.miniatura = w.miniatura || 'art/min/' + w.id + '.jpg';
+    });
+  }
+
+  /* ── Galeria: kafelki z listy prac ─────────────────────── */
   function shortTech(t) { return (t || '').split(' na ')[0]; }
 
   function initGallery() {
     var grid = document.querySelector('.lr-grid');
     var works = window.LR_PRACE;
     if (!grid || !works) return;
-    var html = works.map(function (w, i) {
+    grid.innerHTML = works.map(function (w) {
       var meta = [w.rok, shortTech(w.technika), w.wymiary].filter(Boolean).join(' · ');
-      var title = escapeHtml(formatTitle(w.tytul));
-      return '<figure class="lr-tile" style="transition-delay:' + ((i % 4) * 0.06).toFixed(2) + 's" data-id="' + w.id + '"' +
-        ' tabindex="0" role="button" aria-label="' + title + (meta ? ', ' + escapeHtml(meta) : '') + '">' +
+      var title = escapeHtml(dashes(w.tytul));
+      return '<a class="lr-tile" href="#praca/' + w.id + '" data-id="' + w.id + '"' +
+        ' aria-label="' + title + (meta ? ', ' + escapeHtml(meta) : '') + '">' +
         '<div class="lr-tile-frame">' +
           '<img src="' + w.miniatura + '" alt="' + title + '" loading="lazy" decoding="async" />' +
           '<div class="lr-tile-veil"></div>' +
           '<div class="lr-tile-view mono">zobacz</div>' +
         '</div>' +
-        '<figcaption class="lr-cap">' +
+        '<span class="lr-cap">' +
           '<span class="lr-cap-title">' + title + '</span>' +
           '<span class="lr-cap-meta mono">' + escapeHtml(meta) + '</span>' +
-        '</figcaption>' +
-      '</figure>';
+        '</span>' +
+      '</a>';
     }).join('');
-    grid.innerHTML = html;
   }
 
   /* ── Lightbox galerii ──────────────────────────────────── */
   function initLightbox() {
     var lb = document.querySelector('.lr-lightbox');
+    var grid = document.querySelector('.lr-grid');
     var works = window.LR_PRACE;
-    var tiles = Array.prototype.slice.call(document.querySelectorAll('.lr-tile'));
-    if (!lb || !works || !tiles.length) return;
+    if (!lb || !grid || !works) return;
 
-    var imgEl   = lb.querySelector('.lr-lb-img img');
-    var metaEl  = lb.querySelector('.lr-lb-meta');
-    var idxEl   = lb.querySelector('.lr-lb-index');
-    var titleEl = lb.querySelector('.lr-lb-title');
-    var rokEl   = lb.querySelector('[data-spec="rok"]');
-    var techEl  = lb.querySelector('[data-spec="technika"]');
-    var dimEl   = lb.querySelector('[data-spec="wymiary"]');
-    var noteEl  = lb.querySelector('.lr-lb-note');
+    var imgEl    = lb.querySelector('.lr-lb-img img');
+    var metaEl   = lb.querySelector('.lr-lb-meta');
+    var idxEl    = lb.querySelector('.lr-lb-index');
+    var titleEl  = lb.querySelector('.lr-lb-title');
+    var rokEl    = lb.querySelector('[data-spec="rok"]');
+    var techEl   = lb.querySelector('[data-spec="technika"]');
+    var dimEl    = lb.querySelector('[data-spec="wymiary"]');
+    var noteEl   = lb.querySelector('.lr-lb-note');
     var statusEl = lb.querySelector('.lr-lb-status');
-    var total   = works.length;
-    var current = 0;
+    var closeBtn = lb.querySelector('.lr-lb-close');
+    var imgBox   = lb.querySelector('.lr-lb-img');
+    var total    = works.length;
+    var current  = 0;
 
     var index = {}, byId = {};
     works.forEach(function (w, i) {
@@ -182,22 +196,22 @@
       (w.aliasy || []).forEach(function (a) { index[normTitle(a)] = w; });
     });
 
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
     function render(i) {
       var w = works[i];
       imgEl.src = w.plik;
       imgEl.alt = w.tytul;
       idxEl.textContent = pad(i + 1) + ' / ' + pad(total);
-      titleEl.textContent = formatTitle(w.tytul);
+      titleEl.textContent = dashes(w.tytul);
       rokEl.textContent = w.rok || '—';
       techEl.textContent = w.technika;
       dimEl.textContent = w.wymiary;
       noteEl.innerHTML = formatNote(w, index);
-      if (statusEl) statusEl.textContent = w.niedostepna
+      statusEl.textContent = w.niedostepna
         ? '— praca niedostępna —'
         : '— praca dostępna · zapytaj o cenę —';
-      if (metaEl) metaEl.scrollTop = 0;
+      metaEl.scrollTop = 0;
     }
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
     function setHash(i) {
       var h = '#praca/' + works[i].id;
       if (location.hash !== h) history.replaceState(null, '', h);
@@ -234,10 +248,10 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
       // wróć fokusem do kafelka ostatnio oglądanej pracy
-      var tile = document.querySelector('.lr-tile[data-id="' + works[current].id + '"]');
+      var tile = grid.querySelector('.lr-tile[data-id="' + works[current].id + '"]');
       var target = tile || lastFocus;
       if (target && target.focus) target.focus({ preventScroll: !tile });
-      if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: 'nearest' });
+      if (tile) tile.scrollIntoView({ block: 'nearest' });
     }
     function nav(dir) {
       current = (current + dir + total) % total;
@@ -248,20 +262,18 @@
     // adres #praca/<id> otwiera daną pracę (linki w opisach, udostępnione adresy)
     function fromHash() {
       var m = location.hash.match(/^#praca\/(.+)$/);
-      if (m && byId[decodeURIComponent(m[1])] !== undefined) {
-        open(byId[decodeURIComponent(m[1])]);
-        return true;
-      }
+      var i = m ? byId[decodeURIComponent(m[1])] : undefined;
+      if (i !== undefined) { open(i); return; }
       if (!lb.hidden) close();
-      return false;
     }
 
-    var closeBtn = lb.querySelector('.lr-lb-close');
-    tiles.forEach(function (tile) {
-      tile.addEventListener('click', function () { open(byId[tile.dataset.id]); });
-      tile.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(byId[tile.dataset.id]); }
-      });
+    // kafelki są zwykłymi linkami: zwykły klik otwiera podgląd bez wpisu
+    // w historii, a klik z Cmd/Ctrl (lub środkowym) otwiera nową kartę
+    grid.addEventListener('click', function (e) {
+      var tile = e.target.closest('.lr-tile');
+      if (!tile || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      open(byId[tile.dataset.id]);
     });
     lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
     closeBtn.addEventListener('click', close);
@@ -285,7 +297,6 @@
     });
     // przesunięcie palcem po obrazie = następna / poprzednia praca
     var tx = null, ty = null;
-    var imgBox = lb.querySelector('.lr-lb-img');
     imgBox.addEventListener('touchstart', function (e) {
       tx = e.touches[0].clientX; ty = e.touches[0].clientY;
     }, { passive: true });
@@ -303,6 +314,7 @@
   // Strona jest statyczna (bez serwera), więc formularz przygotowuje
   // wiadomość w programie pocztowym odwiedzającego.
   var MAIL_TO = 'studio@lunaradka.pl,magdalunaradka@gmail.com';
+  var MAIL_SUBJECT = 'Zapytanie o obrazy';
   function initForm() {
     var form = document.querySelector('.lr-form');
     if (!form) return;
@@ -312,10 +324,9 @@
       var name = form.elements.imie.value.trim();
       var email = form.elements.email.value.trim();
       var msg = form.elements.wiadomosc.value.trim();
-      var subject = 'Wiadomość ze strony — ' + name;
       var body = msg + '\n\n—\n' + name + '\n' + email;
       window.location.href = 'mailto:' + MAIL_TO +
-        '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        '?subject=' + encodeURIComponent(MAIL_SUBJECT) + '&body=' + encodeURIComponent(body);
       if (sent) {
         form.hidden = true;
         sent.hidden = false;
@@ -323,45 +334,15 @@
     });
   }
 
-  /* ── Portret na stronie „o artystce" ───────────────────── */
-  function initPortrait() {
-    var frame = document.querySelector('.lr-portrait-frame');
-    if (!frame) return;
-    var img = frame.querySelector('img');
-    if (!img) return;
-    // jeśli pliku portretu brak — pokaż komunikat zastępczy
-    img.addEventListener('error', function () {
-      img.style.display = 'none';
-      frame.classList.add('is-empty');
-    });
-    if (img.complete && img.naturalWidth === 0) {
-      img.style.display = 'none';
-      frame.classList.add('is-empty');
-    }
-  }
-
   /* ── Start ─────────────────────────────────────────────── */
-  /* ── Prace alfabetycznie (polska kolejność liter) ────────── */
-  function sortWorks() {
-    var works = window.LR_PRACE;
-    if (!works) return;
-    var col = window.Intl && Intl.Collator
-      ? new Intl.Collator('pl', { sensitivity: 'base', numeric: true, ignorePunctuation: true })
-      : null;
-    works.sort(function (x, y) {
-      return col ? col.compare(x.tytul, y.tytul) : x.tytul.localeCompare(y.tytul, 'pl');
-    });
-  }
-
   function init() {
     initNav();
-    sortWorks();
+    prepareWorks();
     initGallery();
     initReveal();
     initHero();
     initLightbox();
     initForm();
-    initPortrait();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
