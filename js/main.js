@@ -341,8 +341,21 @@
   }
 
   /* ── Start ─────────────────────────────────────────────── */
+  /* ── Prace alfabetycznie (polska kolejność liter) ────────── */
+  function sortWorks() {
+    var works = window.LR_PRACE;
+    if (!works) return;
+    var col = window.Intl && Intl.Collator
+      ? new Intl.Collator('pl', { sensitivity: 'base', numeric: true, ignorePunctuation: true })
+      : null;
+    works.sort(function (x, y) {
+      return col ? col.compare(x.tytul, y.tytul) : x.tytul.localeCompare(y.tytul, 'pl');
+    });
+  }
+
   function init() {
     initNav();
+    sortWorks();
     initGallery();
     initReveal();
     initHero();
