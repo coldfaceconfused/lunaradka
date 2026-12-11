@@ -207,9 +207,9 @@
       techEl.textContent = w.technika;
       dimEl.textContent = w.wymiary;
       noteEl.innerHTML = formatNote(w, index);
-      statusEl.textContent = w.niedostepna
+      statusEl.innerHTML = w.niedostepna
         ? '— praca niedostępna —'
-        : '— praca dostępna · zapytaj o cenę —';
+        : '— praca dostępna · <a href="kontakt.html">zapytaj o cenę</a> —';
       metaEl.scrollTop = 0;
     }
     function setHash(i) {
