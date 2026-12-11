@@ -284,7 +284,9 @@ input:focus-visible, textarea:focus-visible {
 .lr-note-gap { display: block; height: 0.7em; }
 .lr-note-link { color: var(--blush); text-decoration: none; border-bottom: 1px dashed rgba(var(--blush-rgb), 0.5); transition: color .3s, border-color .3s; }
 .lr-note-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
-.lr-lb-status { font-size: 10px; letter-spacing: 0.26em; color: var(--accent); text-transform: uppercase; }
+.lr-lb-status { padding-bottom: 4px; font-size: 10px; letter-spacing: 0.26em; color: var(--accent); text-transform: uppercase; }
+.lr-lb-status a { color: inherit; text-decoration: none; border-bottom: 1px dashed currentColor; padding-bottom: 2px; transition: color .3s; }
+.lr-lb-status a:hover { color: var(--ink-bright); }
 
 .lr-lb-close {
   position: fixed; top: 26px; right: 30px; z-index: 2; background: none; border: none; cursor: pointer;
@@ -409,7 +411,6 @@ input:focus-visible, textarea:focus-visible {
   padding: 16px 32px; border-radius: 40px; transition: background .35s, color .35s, transform .35s;
 }
 .lr-form-submit:hover { background: var(--accent); color: var(--bg-deep); transform: translateY(-2px); }
-.lr-form-note { margin: -8px 0 0; font-size: 10px; letter-spacing: 0.2em; color: var(--ink-faint); text-transform: uppercase; }
 .lr-form-sent { padding: 30px 0; animation: lr-fade-up .6s ease both; }
 .lr-form-sent[hidden] { display: none; }
 .lr-form-sent-mark { width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 22px; }
